@@ -1,0 +1,1 @@
+export const ULID = "[0-9A-Z]{26}";

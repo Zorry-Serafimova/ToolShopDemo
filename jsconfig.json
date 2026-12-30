@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "noImplicitAny": false,
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "include": [
+    "tests/**/*.js",
+    "pages/**/*.js",
+    "data/**/*.js",
+    "fixtures/**/*.js",
+    "playwright.config.js",
+    "helpers/**/*.js"
+  ]
+}
