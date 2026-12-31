@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 import { HomePage } from "../pages/HomePage.js";
 import { ProductPage } from "../pages/ProductPage.js";
 import { CATALOGUE_MESSAGES } from "../data/messages.js";
+import { SORT_OPTIONS } from "../data/sortOptions.js";
 
 const SEARCH_TERMS = ["hammer", "saw", "drill"];
 
@@ -133,4 +134,69 @@ test.describe("Catalogue", () => {
       ).toBe(brand);
     }
   });
+
+  const NAME_AND_PRICE = SORT_OPTIONS.filter((o) => !o.value.startsWith("co2"));
+
+  for (const option of NAME_AND_PRICE) {
+    test(`CT-07 Sorting by ${option.label}`, async ({ page }) => {
+      const [by, direction] = option.value.split(",");
+
+      const sortDone = page.waitForResponse(isProductsQuery);
+      await homePage.sortBy(option.label);
+      await expect(homePage.sortDropdown).toHaveValue(option.value); // the choice took effect
+      const body = await (await sortDone).json();
+      await expect(homePage.cards).toHaveCount(body.data.length); // the sorted list is on the page
+
+      if (by === "name") {
+        const names = (await homePage.itemNames.allTextContents()).map((n) =>
+          n.trim(),
+        );
+        const expected = [...names].sort((a, b) => a.localeCompare(b));
+        if (direction === "desc") expected.reverse();
+        expect(names).toEqual(expected);
+      } else {
+        const prices = await homePage.readPrices();
+        const expected = [...prices].sort((a, b) => a - b);
+        if (direction === "desc") expected.reverse();
+        expect(prices).toEqual(expected);
+      }
+    });
+  }
+
+  test("CT-08 Removing a filter brings back the full list", async ({ page }) => {
+  const category = "Hammer";
+  const before = await homePage.itemNames.allTextContents();   // the unfiltered list
+
+  // filter: the list must change
+  const filtered = page.waitForResponse(isProductsQuery);
+  await homePage.filters.category(category).check();
+  const body = await (await filtered).json();
+  await expect(homePage.itemNames).toHaveCount(body.data.length);
+  expect(await homePage.itemNames.allTextContents(), "the filter changed nothing").not.toEqual(before);
+
+  // unfilter: the original list comes back
+  const cleared = page.waitForResponse(isProductsQuery);
+  await homePage.filters.category(category).uncheck();
+  await (await cleared).json();
+  await expect(homePage.itemNames).toHaveText(before);   // same products, same order
+});
+
+test("CT-09 Page 2 shows different products than page 1", async ({ page }) => {
+  const page1 = await homePage.itemNames.allTextContents();
+
+  const nextPage = page.waitForResponse(isProductsQuery);
+  await homePage.pagination.next.click();
+  const body = await (await nextPage).json();
+  await expect(homePage.itemNames).toHaveCount(body.data.length);
+  await expect(homePage.pagination.current).toHaveText("2");   // we're really on page 2
+
+  const page2 = await homePage.itemNames.allTextContents();
+
+  // none of page 2's products were on page 1
+  for (const name of page2) {
+    expect(page1, `${name} is on both pages`).not.toContain(name);
+  }
+  // no product appears twice on page 2
+  expect(new Set(page2).size, "a product is repeated on page 2").toBe(page2.length);
+});
 });

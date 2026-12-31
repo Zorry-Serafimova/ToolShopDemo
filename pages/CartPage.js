@@ -59,4 +59,6 @@ export class CartPage extends BasePage {
   async proceedToCheckout() {
     this.proceedToCheckoutButton.click();
   }
+
+
 }

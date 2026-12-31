@@ -217,7 +217,7 @@ test.describe("Checkout", () => {
     await homePage.search("pliers");
     await expect(homePage.searchCaption).toContainText("pliers");
     await expect(homePage.itemNames.first()).toContainText(/pliers/i);
-    await homePage.filter.brand("MightyCraft Hardware").check();
+    await homePage.filters.brand("MightyCraft Hardware").check();
     await expect(
       homePage.itemNames.filter({ hasText: PRODUCTS.basic }),
     ).toBeHidden();

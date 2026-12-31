@@ -42,6 +42,17 @@ export class HomePage extends BasePage {
     await this.itemNames.filter({ hasText: name }).click();
     await expect(this.page).toHaveURL(/\/product\//);
   }
+
+  /** @param {string} label */
+  async sortBy(label){
+    await this.sortDropdown.selectOption({label});
+  }
+  
+  /** All prices on the page, in order, as numbers ("$14.99" → 14.99). */
+async readPrices() {
+  const texts = await this.itemPrices.allTextContents();
+  return texts.map((text) => Number(text.replace(/[^0-9.]/g, "")));
+}
 }
 
 
